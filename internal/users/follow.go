@@ -1,0 +1,40 @@
+package users
+
+import (
+	"errors"
+	"net/http"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/prajat/gochirp/internal/platform/httpx"
+)
+
+// target finds the user named in path, or answers 404.
+func (h *Handler) target(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	var id int64
+	err := h.db.QueryRow(r.Context(),
+		`select id from users where handle = $1`, r.PathValue("handle")).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		httpx.Error(w, http.StatusNotFound, "no such user")
+		return 0, false
+	}
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return 0, false
+	}
+	return id, true
+}
+
+func (h *Handler) Follow(w http.ResponseWriter, r *http.Request) {
+	followee, ok := h.target(w, r)
+	if !ok {
+		return
+	}
+	_, err := h.db.Exec(r.Context(),
+		`insert into follows (follower_id, followee_id) values ($1, $2) on conflict do nothing`,
+		ID(r.Context()), followee)
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
