@@ -38,3 +38,18 @@ func (h *Handler) Follow(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
+
+func (h *Handler) Unfollow(w http.ResponseWriter, r *http.Request) {
+	followee, ok := h.target(w, r)
+	if !ok {
+		return
+	}
+	_, err := h.db.Exec(r.Context(),
+		`delete from follows where follower_id = $1 and followee_id = $2`,
+		ID(r.Context()), followee)
+	if err != nil {
+		httpx.ServerError(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
