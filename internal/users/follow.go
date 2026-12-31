@@ -29,6 +29,10 @@ func (h *Handler) Follow(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if followee == ID(r.Context()) {
+		httpx.Error(w, http.StatusBadRequest, "you can't follow yourself")
+		return
+	}
 	_, err := h.db.Exec(r.Context(),
 		`insert into follows (follower_id, followee_id) values ($1, $2) on conflict do nothing`,
 		ID(r.Context()), followee)

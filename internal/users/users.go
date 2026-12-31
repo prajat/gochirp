@@ -60,9 +60,10 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 
 type ctxKey struct{}
 
+// Auth lets a request through only with a valid bearer token.
 func (h *Handler) Auth(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer")
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 		if !ok {
 			httpx.Error(w, http.StatusUnauthorized, "missing bearer token")
 			return

@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/prajat/gochirp/internal/feed"
 	"github.com/prajat/gochirp/internal/platform/postgres"
 	"github.com/prajat/gochirp/internal/posts"
 	"github.com/prajat/gochirp/internal/users"
@@ -52,6 +53,8 @@ func run() error {
 	p := posts.New(pool)
 	mux.HandleFunc("POST /posts", u.Auth(p.Create))
 	mux.HandleFunc("GET /users/{handle}/posts", p.List)
+	f := feed.New(pool)
+	mux.HandleFunc("GET /feed", u.Auth(f.List))
 
 	srv := &http.Server{
 		Addr:              addr,
