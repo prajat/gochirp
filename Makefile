@@ -2,7 +2,7 @@
 DATABASE_URL ?= postgres://gochirp:gochirp@localhost:5432/gochirp?sslmode=disable&connect_timeout=5
 export DATABASE_URL
 
-.PHONY: up down run test
+.PHONY: up down run test seed
 
 up:
 	docker compose up -d --wait
@@ -16,3 +16,7 @@ run:
 
 test:
 	go test -race ./...
+
+# fill the database with a graph of 100,000 users (it empties it first)
+seed:
+	go run ./cmd/seed --users 100000 --seed 1
