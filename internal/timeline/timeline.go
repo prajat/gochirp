@@ -53,9 +53,9 @@ func (s *Store) Push(ctx context.Context, author, post int64) error {
 	}
 	pipe := s.rdb.Pipeline()
 	for _, id := range followers {
+		/*pipe.ZAdd(ctx, key(id), redis.Z{Score: float64(post), Member: post})
+		pipe.ZRemRangeByRank(ctx, key(id), 0, -Max-1)*/
 		add.EvalSha(ctx, pipe, []string{key(id)}, post, Max)
-		//pipe.ZAdd(ctx, key(id), redis.Z{Score: float64(post), Member: post})
-		//pipe.ZRemRangeByRank(ctx, key(id), 0, -Max-1)
 	}
 	_, err = pipe.Exec(ctx)
 	return err
