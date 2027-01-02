@@ -3,7 +3,7 @@ DATABASE_URL ?= postgres://gochirp:gochirp@localhost:5432/gochirp?sslmode=disabl
 REDIS_URL ?= redis://localhost:6379/0
 export DATABASE_URL REDIS_URL
 
-.PHONY: up down run test seed load explain redis
+.PHONY: up down down-volume run test seed load explain redis
 
 # start Postgres and Redis
 up:
@@ -12,6 +12,9 @@ up:
 # stop them (the data stays in its volume)
 down:
 	docker compose down
+
+down-volume:
+	docker compose down -v
 
 run:
 	go build -o bin/api ./cmd/api
