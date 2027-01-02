@@ -21,10 +21,11 @@ const (
 type Store struct {
 	db  *pgxpool.Pool
 	rdb *redis.Client
+	big int // followers that make an account big: its posts are pulled, not pushed
 }
 
-func New(db *pgxpool.Pool, rdb *redis.Client) *Store {
-	return &Store{db: db, rdb: rdb}
+func New(db *pgxpool.Pool, rdb *redis.Client, big int) *Store {
+	return &Store{db: db, rdb: rdb, big: big}
 }
 
 // key is where a reder's timeline live in Redis.
@@ -42,9 +43,14 @@ return redis.call('ZREMRANGEBYRANK', KEYS[1], 1, -ARGV[2] - 1)`)
 
 // Push adds a post to the timelines of the people who follow its author.
 func (s *Store) Push(ctx context.Context, author, post int64) error {
-	rows, _ := s.db.Query(ctx, `select follower_id from follows where followee_id = $1`, author)
+	// A big account gets no rows here: its posts are pulled when a feed is read.
+	rows, _ := s.db.Query(ctx, `
+		select follower_id
+		from follows
+		where followee_id = $1
+			and (select followers_count from users where id = $1) < $2`, author, s.big)
 	followers, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-	if err != nil {
+	if err != nil || len(followers) == 0 {
 		return err
 	}
 	// Redis gets the script once. After that, the pipeline calls it by its hash.
