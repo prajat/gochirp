@@ -14,7 +14,9 @@ import (
 
 	"github.com/prajat/gochirp/internal/feed"
 	"github.com/prajat/gochirp/internal/platform/postgres"
+	"github.com/prajat/gochirp/internal/platform/redisx"
 	"github.com/prajat/gochirp/internal/posts"
+	"github.com/prajat/gochirp/internal/timeline"
 	"github.com/prajat/gochirp/internal/users"
 )
 
@@ -45,20 +47,25 @@ func run() error {
 		return fmt.Errorf("migrate: %w", err)
 	}
 
+	rdb, err := redisx.Connect(ctx, os.Getenv("REDIS_URL"))
+	if err != nil {
+		return fmt.Errorf("connect to redis: %w", err)
+	}
+	defer rdb.Close()
+	timelines := timeline.New(pool, rdb)
+
 	mux := http.NewServeMux()
 	// users
 	u := users.New(pool)
 	mux.HandleFunc("POST /users", u.Create)
 	mux.HandleFunc("POST /users/{handle}/follow", u.Auth(u.Follow))
 	mux.HandleFunc("DELETE /users/{handle}/follow", u.Auth(u.Unfollow))
-
 	// posts
-	p := posts.New(pool)
+	p := posts.New(pool, timelines)
 	mux.HandleFunc("POST /posts", u.Auth(p.Create))
 	mux.HandleFunc("GET /users/{handle}/posts", p.List)
-
 	// feed
-	f := feed.New(pool)
+	f := feed.New(pool, timelines)
 	mux.HandleFunc("GET /feed", u.Auth(f.List))
 
 	srv := &http.Server{
