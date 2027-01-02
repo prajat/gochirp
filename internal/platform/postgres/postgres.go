@@ -12,6 +12,7 @@ import (
 	"github.com/prajat/gochirp/db"
 )
 
+// Connect opens a pool and checks that the database answers.
 func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	pool, err := pgxpool.New(ctx, url)
 	if err != nil {
@@ -24,6 +25,7 @@ func Connect(ctx context.Context, url string) (*pgxpool.Pool, error) {
 	return pool, nil
 }
 
+// Migrate applies the migrations that haven't run yet.
 func Migrate(url string) error {
 	src, err := iofs.New(db.Migrations, "migrations")
 	if err != nil {

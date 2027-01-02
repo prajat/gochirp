@@ -1,3 +1,4 @@
+// Package db holds the SQL migrations.
 package db
 
 import "embed"
