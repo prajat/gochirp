@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/prajat/gochirp/internal/platform/httpx"
+	"github.com/prajat/gochirp/internal/timeline"
 )
 
 var (
@@ -22,10 +23,11 @@ var (
 
 type Handler struct {
 	db *pgxpool.Pool
+	tl *timeline.Store
 }
 
-func New(db *pgxpool.Pool) *Handler {
-	return &Handler{db: db}
+func New(db *pgxpool.Pool, tl *timeline.Store) *Handler {
+	return &Handler{db: db, tl: tl}
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {

@@ -56,7 +56,7 @@ func run() error {
 
 	mux := http.NewServeMux()
 	// users
-	u := users.New(pool)
+	u := users.New(pool, timelines)
 	mux.HandleFunc("POST /users", u.Create)
 	mux.HandleFunc("POST /users/{handle}/follow", u.Auth(u.Follow))
 	mux.HandleFunc("DELETE /users/{handle}/follow", u.Auth(u.Unfollow))
